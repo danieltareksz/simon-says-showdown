@@ -62,6 +62,8 @@ java/src/            the game (one class per file)
 java/test/           console test drivers (RunAllTests)
 java/lib/            jSerialComm, for the USB serial port
 java/sounds/         clip list and scripts that generate the voice clips
+java/SimonSim.jar    runnable game, simulator mode
+java/SimonSays.jar   runnable game, real pods over the XBee
 docs/                wiring diagram
 ```
 
@@ -109,6 +111,31 @@ java -cp bin:lib/jSerialComm-2.10.4.jar Main --port COM5     # with the laptop X
 On Windows, use `;` instead of `:` in `-cp`.
 
 If `java` stops with `UnsupportedClassVersionError`, the classes in `bin/` were compiled by a newer JDK than the one running them (Eclipse, for example, may use its own newer JDK). Run the two `javac` lines again with the same JDK as `java`.
+
+#### Running from the jars
+
+Two ready-built jars sit in `java/`, so the game can be played without compiling. Start them from the `java/` folder too, with `lib/` and `sounds/` next to them:
+
+```bash
+cd java
+java -jar SimonSim.jar                 # simulator, no pods needed
+java -jar SimonSim.jar --nogui         # simulator, console only
+java -jar SimonSays.jar --port COM5    # with the laptop XBee
+```
+
+`SimonSim.jar` starts at `SimMain`, which runs `Main` with `--sim` added in front, because a jar cannot pass arguments by itself. `SimonSays.jar` starts at `Main` and needs `--port`; without it, it prints the serial ports it can see. Both jars load jSerialComm from `lib/` through their manifest.
+
+To rebuild the jars after changing the code (from `java/`):
+
+```bash
+javac --release 11 -cp lib/jSerialComm-2.10.4.jar -d build src/*.java
+echo "Class-Path: lib/jSerialComm-2.10.4.jar" > manifest.txt
+jar --create --file SimonSays.jar --manifest manifest.txt --main-class Main -C build .
+jar --create --file SimonSim.jar --manifest manifest.txt --main-class SimMain -C build .
+rm -rf build manifest.txt
+```
+
+`--release 11` keeps the jars runnable on any JDK from 11 up. The test drivers are left out of the jars. In the Windows Command Prompt, write the manifest with `echo Class-Path: lib/jSerialComm-2.10.4.jar> manifest.txt` (no quotes) and clean up with `rmdir /s /q build` and `del manifest.txt`.
 
 #### Playing with the simulator
 
